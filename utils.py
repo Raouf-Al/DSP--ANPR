@@ -1,0 +1,60 @@
+from PIL import Image
+import numpy as np
+# Let's start with the processing steps
+import matplotlib.pyplot as plt
+# Utility functions
+def load_image(path):
+    '''Return np array of image'''
+    img = Image.open(path)
+    return np.array(img)
+
+def display_image(ima_array, accurate = False):
+    '''Display image from numpay array'''
+    if accurate:
+        plt.imshow(ima_array, cmap='gray')
+    else:
+        plt.imshow(ima_array)
+    plt.axis('off')
+    plt.show()
+def display_two_images(img1, img2, title1="Image 1", title2="Image 2", accurate=False):
+    plt.figure(figsize=(10, 4))
+
+    plt.subplot(1, 2, 1)
+    plt.title(title1)
+    if accurate:
+        plt.imshow(img1, cmap='gray', vmin=0, vmax=255)
+    else:
+        plt.imshow(img1, cmap='gray')
+    plt.axis('off')
+
+    plt.subplot(1, 2, 2)
+    plt.title(title2)
+    if accurate:
+        plt.imshow(img2, cmap='gray', vmin=0, vmax=255)
+    else:
+        plt.imshow(img2, cmap='gray')
+    plt.axis('off')
+
+    plt.show()
+
+def generate_image(pixels_h, pixels_v, gray = False):
+    "Returns a numpay array of image with specific dimensions"
+    if gray:
+        return np.random.randint(0,256, size = (pixels_h,pixels_v))
+    else:
+        return np.random.randint(0,256, size = (pixels_h,pixels_v, 3))
+
+def convolve2d(image, kernel):
+    h, w = image.shape
+    kh, kw = kernel.shape
+    pad_h, pad_w = kh // 2, kw // 2
+
+    padded = np.pad(image, ((pad_h, pad_h), (pad_w, pad_w)), mode='edge')
+    output = np.zeros_like(image, dtype=np.float64)
+
+    for i in range(h):
+        for j in range(w):
+            region = padded[i:i+kh, j:j+kw]
+            output[i, j] = np.sum(region * kernel)
+
+    return output

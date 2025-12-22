@@ -1,37 +1,36 @@
-from PIL import Image
-import numpy as np
-# Let's start with the processing steps
-import matplotlib.pyplot as plt
-
-def load_image(path):
-    '''Return np array of image'''
-    img = Image.open(path)
-    return np.array(img)
-
-def display_image(ima_array, accurate = False):
-    '''Display image from numpay array'''
-    if accurate:
-        plt.imshow(ima_array, cmap='gray')
-    else:
-        plt.imshow(ima_array)
-    plt.axis('off')
-    plt.show()
-
-def generate_image(pixels_h, pixels_v, gray = False):
-    "Returns a numpay array of image with specific dimensions"
-    if gray:
-        return np.random.randint(0,256, size = (pixels_h,pixels_v))
-    else:
-        return np.random.randint(0,256, size = (pixels_h,pixels_v, 3))
-
-def turn_gray(img_array):
-    gray = 0.299*img_array[:,:,0] + 0.587*img_array[:,:,1] + 0.114*img_array[:,:,2]
-    gray = gray.astype(np.uint8)
-    return gray
+from utils import * 
+from Phase_1_plate_localization import * 
 
 if __name__ == "__main__":
-    img = generate_image(64, 64)
-    display_image(img,)
+    img = generate_image(16, 16)
+    img_loaded = load_image('image_samples/TEST.jpeg')
+    # display_image(img_loaded)
     
-    gray_img = turn_gray(img)
-    display_image(gray_img,accurate=True)
+    img_loaded_gray = apply_grayscale(img_loaded)
+    # display_image(img_loaded_gray, accurate=True)
+
+    img_loaded_gray_equalized = apply_histogram_equalization(img_loaded_gray)
+    # display_image(img_loaded_gray_equalized,accurate=True)
+
+    kernal = gaussian_kernel(size = 5, sigma=1)
+    img_loaded_gray_equalized_filtered = convolve2d(img_loaded_gray_equalized,kernal)
+    # display_image(img_loaded_gray_equalized_filtered,accurate=True)
+
+    # # ---- Display side by side ----
+    # display_two_images(
+    #     img_loaded_gray_equalized,
+    #     img_loaded_gray_equalized_filtered,
+    #     title1="Histogram Equalized",
+    #     title2="Gaussian Denoised",
+    #     accurate=True
+    # )
+
+    edge_detected = edge_detection(img_loaded_gray_equalized_filtered)
+    # display_two_images(img_loaded_gray_equalized_filtered, edge_detected, 'Before Detection', 'After Detection')
+    # T = np.percentile(edge_detected, 90)
+    # T = edge_detected.mean() + 0.5 * edge_detected.std()
+    T = 0.3 * edge_detected.max()
+    print(T)
+    binary_edge_threshold = edge_threshold(edge_detected, threshold=T)
+    display_two_images(edge_detected, binary_edge_threshold, 'Before', 'After')
+    
