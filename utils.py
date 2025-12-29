@@ -58,3 +58,30 @@ def convolve2d(image, kernel):
             output[i, j] = np.sum(region * kernel)
 
     return output
+
+def highlight_candidates(image, candidates, color=(255, 0, 0)):
+    """
+    image: numpy array (H,W) or (H,W,3)
+    candidates: list of dicts with key 'bbox' = (min_r, min_c, max_r, max_c)
+    color: RGB tuple for bounding box
+
+    returns: image with bounding boxes drawn
+    """
+    vis = image.copy()
+
+    # Ensure RGB for colored boxes
+    if vis.ndim == 2:
+        vis = np.stack([vis, vis, vis], axis=2)
+
+    for c in candidates:
+        min_r, min_c, max_r, max_c = c["bbox"]
+
+        # Vertical lines
+        vis[min_r:max_r+1, min_c] = color
+        vis[min_r:max_r+1, max_c] = color
+
+        # Horizontal lines
+        vis[min_r, min_c:max_c+1] = color
+        vis[max_r, min_c:max_c+1] = color
+
+    return vis

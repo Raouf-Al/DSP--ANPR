@@ -2,8 +2,7 @@ from utils import *
 from Phase_1_plate_localization import * 
 
 if __name__ == "__main__":
-    img = generate_image(16, 16)
-    img_loaded = load_image('image_samples/TEST.jpeg')
+    img_loaded = load_image('image_samples/archive/TEST/N3.jpeg')
     # display_image(img_loaded)
     
     img_loaded_gray = apply_grayscale(img_loaded)
@@ -32,5 +31,27 @@ if __name__ == "__main__":
     T = 0.3 * edge_detected.max()
     print(T)
     binary_edge_threshold = edge_threshold(edge_detected, threshold=T)
-    display_two_images(edge_detected, binary_edge_threshold, 'Before', 'After')
-    
+    display_two_images(img_loaded, binary_edge_threshold, 'Before', 'After')
+
+    labels, components = connected_components(binary_edge_threshold)
+
+    print(f"Number of components: {len(components)}")
+
+
+    image_height, image_width = binary_edge_threshold.shape[:2]
+    image_area = image_height * image_width
+
+    print(0.01*image_area)
+    # candidates = select_plate_candidates(components,min_area=0.1*image_area)
+    candidates = select_plate_candidates(components,min_area=500)
+
+    print(f"Number of candidates: {len(candidates)}")
+
+    for c in candidates:
+        print(
+            f"Label={c['label']}, "
+            f"Area={c['area']}, "
+            f"Aspect={c['aspect']:.2f}"
+        )
+    img_candidates = highlight_candidates(img_loaded, candidates)
+    display_image(img_candidates)
