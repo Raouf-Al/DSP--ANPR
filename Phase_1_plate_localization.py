@@ -139,6 +139,11 @@ def connected_components(binary):
     neighbors = [(-1,-1), (-1,0), (-1,1),
                  ( 0,-1),         ( 0,1),
                  ( 1,-1), ( 1,0), ( 1,1)]
+    
+    # neighbors = [(-1,0),
+    #          ( 0,-1), (0,1),
+    #          ( 1,0)]
+
 
     for i in range(h):
         for j in range(w):
@@ -179,6 +184,7 @@ def connected_components(binary):
 
 def select_plate_candidates(
     components,
+    # max_area = 20000,
     min_area=500, # 0.005 * image_area
     min_aspect=2.0,
     max_aspect=8.0
@@ -200,6 +206,7 @@ def select_plate_candidates(
 
         if (
             c["area"] >= min_area and
+            # c["area"] <= max_area and
             min_aspect <= aspect <= max_aspect
         ):
             c_filtered = c.copy()
@@ -208,3 +215,127 @@ def select_plate_candidates(
 
     return candidates
 
+def crop_plate_roi(image, candidates, margin=0.08):
+    """
+    image: original image (H,W) or (H,W,3)
+    candidates: list from select_plate_candidates
+    margin: fractional padding around bbox
+
+    returns: cropped plate ROI (numpy array)
+    """
+    if not candidates:
+        return None
+
+    H, W = image.shape[:2]
+
+    # Typical plate aspect ratio (rough average)
+    target_aspect = 4.0
+
+    best_score = -1
+    best = None
+
+    for c in candidates:
+        min_r, min_c, max_r, max_c = c["bbox"]
+
+        height = max_r - min_r + 1
+        width  = max_c - min_c + 1
+
+        bbox_area = width * height
+        edge_area = c["area"]
+
+        # ---- 1. edge density (key improvement) ----
+        edge_density = edge_area / bbox_area
+
+        # ---- 2. aspect ratio closeness ----
+        aspect = width / height
+        aspect_score = 1 - abs(aspect - target_aspect) / target_aspect
+        aspect_score = max(aspect_score, 0)
+
+        # ---- 3. size prior (avoid huge background regions) ----
+        size_score = min(bbox_area / (0.15 * H * W), 1.0)
+
+        # ---- combined score ----
+        score = (
+            0.5 * edge_density +
+            0.3 * aspect_score +
+            0.2 * size_score
+        )
+
+        if score > best_score:
+            best_score = score
+            best = c
+
+    # ---- crop using best candidate ----
+    min_r, min_c, max_r, max_c = best["bbox"]
+
+    h = max_r - min_r + 1
+    w = max_c - min_c + 1
+
+    pad_r = int(margin * h)
+    pad_c = int(margin * w)
+
+    min_r = max(0, min_r - pad_r)
+    min_c = max(0, min_c - pad_c)
+    max_r = min(H - 1, max_r + pad_r)
+    max_c = min(W - 1, max_c + pad_c)
+
+    roi = image[min_r:max_r + 1, min_c:max_c + 1]
+
+    return roi
+
+
+import cv2
+from matplotlib import pyplot as plt
+import numpy as np
+import imutils
+
+def find_countours(img_edged,k=10):
+    'Return 2'
+    keypoints = cv2.findContours(img_edged.copy(), cv2.RETR_TREE, cv2.CHAIN_APPROX_SIMPLE)
+    contours = imutils.grab_contours(keypoints)
+    contours = sorted(contours, key=cv2.contourArea, reverse=True)[:k]
+    location = None
+    for contour in contours:
+        approx = cv2.approxPolyDP(contour, 15, True)
+        if len(approx) == 4:
+            location = approx
+            break
+    return contours,location
+
+def crop_from_contour(image, contour, margin=0.05):
+    """
+    image: original image
+    contour: output of find_contours (4 points)
+    margin: fractional padding
+    """
+
+    if contour is None:
+        return None
+
+    # reshape to (4,2)
+    pts = contour.reshape(-1, 2)
+
+    xs = pts[:, 0]
+    ys = pts[:, 1]
+
+    min_x, max_x = xs.min(), xs.max()
+    min_y, max_y = ys.min(), ys.max()
+
+    h, w = image.shape[:2]
+
+    # add margin
+    box_w = max_x - min_x
+    box_h = max_y - min_y
+
+    pad_x = int(margin * box_w)
+    pad_y = int(margin * box_h)
+
+    min_x = max(0, min_x - pad_x)
+    min_y = max(0, min_y - pad_y)
+    max_x = min(w - 1, max_x + pad_x)
+    max_y = min(h - 1, max_y + pad_y)
+
+    # crop
+    roi = image[min_y:max_y+1, min_x:max_x+1]
+
+    return roi

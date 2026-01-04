@@ -69,19 +69,34 @@ def highlight_candidates(image, candidates, color=(255, 0, 0)):
     """
     vis = image.copy()
 
-    # Ensure RGB for colored boxes
+    # Ensure RGB
     if vis.ndim == 2:
         vis = np.stack([vis, vis, vis], axis=2)
 
+    plt.figure(figsize=(8, 6))
+    plt.imshow(vis)
+    plt.axis("off")
+
     for c in candidates:
         min_r, min_c, max_r, max_c = c["bbox"]
+        label = c["label"]
 
-        # Vertical lines
-        vis[min_r:max_r+1, min_c] = color
-        vis[min_r:max_r+1, max_c] = color
+        # Draw bounding box
+        plt.plot(
+            [min_c, max_c, max_c, min_c, min_c],
+            [min_r, min_r, max_r, max_r, min_r],
+            color=np.array(color) / 255,
+            linewidth=2
+        )
 
-        # Horizontal lines
-        vis[min_r, min_c:max_c+1] = color
-        vis[max_r, min_c:max_c+1] = color
+        # Draw label text (top-left corner)
+        plt.text(
+            min_c,
+            min_r - 5,
+            f"Label {label}",
+            color="yellow",
+            fontsize=10,
+            weight="bold"
+        )
 
-    return vis
+    plt.show()
