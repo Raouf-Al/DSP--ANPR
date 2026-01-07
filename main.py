@@ -2,24 +2,24 @@ from utils import *
 from Phase_1_plate_localization import * 
 
 if __name__ == "__main__":
-    img_loaded = load_image('image_samples/archive/TEST/N3.jpeg')
+    img_loaded = load_image('image_samples/archive/TEST/N2.jpeg')
     # display_image(img_loaded)
     ## Phase 1:
     img_loaded_gray = apply_grayscale(img_loaded)
-
+    # display_two_images(img_loaded, img_loaded_gray, 'Original Image', 'Grayscale')
     img_loaded_gray_equalized = apply_histogram_equalization(img_loaded_gray)
 
     kernal = gaussian_kernel(size = 5, sigma=1)
     img_loaded_gray_equalized_filtered = convolve2d(img_loaded_gray_equalized,kernal)
 
     edge_detected = edge_detection(img_loaded_gray_equalized_filtered)
-    # display_two_images(img_loaded_gray_equalized_filtered, edge_detected, 'Before Detection', 'After Detection')
+    # display_two_images(img_loaded_gray_equalized_filtered, edge_detected, 'Before Edge Detection', 'After Edge Detection')
     # T = np.percentile(edge_detected, 90)
     # T = edge_detected.mean() + 1 * edge_detected.std()
     T = 0.3 * edge_detected.max()
     print(T)
     binary_edge_threshold = edge_threshold(edge_detected, threshold=T)
-    display_two_images(img_loaded, binary_edge_threshold, 'Before', 'After')
+    display_two_images(img_loaded_gray_equalized, binary_edge_threshold, 'Preprocess Image', 'Edge Detected & Binarized Image')
 
 
     labels, components = connected_components(binary_edge_threshold)
